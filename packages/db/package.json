@@ -1,0 +1,12 @@
+{
+  "name": "@argus/db",
+  "version": "0.1.0",
+  "private": true,
+  "dependencies": {
+    "mongoose": "^8.1.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3",
+    "@types/node": "^20.11.0"
+  }
+}

@@ -1,0 +1,10 @@
+name: kourt-browse-courts
+app: com.ledevelopment.kourt
+description: Browse the courts screen in Kourt and verify court listings load
+goal: Navigate to the courts screen and verify court listings are visible
+steps:
+  - instruction: "Tap the courts tab or navigation item to go to the courts screen"
+  - instruction: "Scroll down to see more court listings if available"
+  - instruction: "Tap on the first court listing to open its details"
+  - instruction: "Verify the court detail screen has loaded with court information visible"
+    assert: true

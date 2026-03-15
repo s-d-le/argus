@@ -1,0 +1,13 @@
+{
+  "name": "argus",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/agent",
+    "packages/db",
+    "packages/dashboard"
+  ],
+  "scripts": {
+    "argus": "tsx packages/agent/index.ts"
+  }
+}

@@ -39,6 +39,7 @@ const StepRecordSchema = new Schema({
   reasoning: { type: String },
   uiAnomaly: { type: Boolean, default: false },
   anomalyDescription: { type: String },
+  extractedData: { type: Object },
   screenshotPath: { type: String },
   inputTokens: { type: Number },
   outputTokens: { type: Number },

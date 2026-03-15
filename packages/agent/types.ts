@@ -25,6 +25,12 @@ export interface AgentStepResult {
   reasoning: string;
   uiAnomaly: boolean;
   anomalyDescription?: string;
+  extractedData?: Record<string, string>;
+}
+
+export interface StepContext {
+  previousStepData?: Record<string, string>;
+  flowGoal: string;
 }
 
 export interface GateDecision {

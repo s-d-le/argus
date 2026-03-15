@@ -14,6 +14,7 @@ export interface IStepRecord extends Document {
   reasoning?: string;
   uiAnomaly: boolean;
   anomalyDescription?: string;
+  extractedData?: Record<string, string>;
   screenshotPath?: string;
   inputTokens?: number;
   outputTokens?: number;
@@ -38,8 +39,9 @@ const StepRecordSchema = new Schema({
   tier: { type: String, enum: ["HIGH", "LOW", "INCONCLUSIVE"] },
   outcome: { type: String, enum: ["PASS", "FAIL", "FLAGGED", "INCONCLUSIVE"] },
   reasoning: { type: String },
-  uiAnomaly: { type: Boolean, default: false },
+  uiAnomaly: { type: Boolean, required: true, default: false },
   anomalyDescription: { type: String },
+  extractedData: { type: Map, of: String },
   screenshotPath: { type: String },
   inputTokens: { type: Number },
   outputTokens: { type: Number },
@@ -51,4 +53,7 @@ const StepRecordSchema = new Schema({
 
 StepRecordSchema.index({ testRunId: 1, stepIndex: 1 });
 
-export const StepRecord = mongoose.model<IStepRecord>("StepRecord", StepRecordSchema);
+export const StepRecord = mongoose.model<IStepRecord>(
+  "StepRecord",
+  StepRecordSchema,
+);

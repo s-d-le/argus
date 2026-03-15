@@ -34,7 +34,7 @@ Core agent that executes test flows.
 
 - **`index.ts`** — CLI entry point. Parses `run --flow <name>` command, loads flow, runs orchestrator
 - **`Orchestrator.ts`** — Main run loop. Coordinates SimulatorBridge, AgentCore, ConfidenceGate. Creates TestRun, executes steps, saves screenshots and records
-- **`SimulatorBridge.ts`** — iOS Simulator interface via `xcrun simctl`. Methods: screenshot, tap, swipe, input, back, scroll. Sleeps 1200ms after actions for RN apps
+- **`SimulatorBridge.ts`** — iOS Simulator interface via `xcrun simctl` (screenshots) and `cliclick` (interactions). Methods: screenshot, tap, swipe, input, back, scroll. Uses AppleScript to get window position and cliclick for mouse/keyboard automation. Sleeps 1200ms after actions for RN apps
 - **`AgentCore.ts`** — Claude API integration. Resizes screenshots to 540px WebP, sends to Claude Opus 4.5 with cached system prompt, parses JSON response
 - **`ConfidenceGate.ts`** — Evaluates confidence scores. HIGH (≥0.85) → PASS, LOW (0.60-0.84) → FLAGGED, <0.60 → INCONCLUSIVE (no execution)
 - **`FlowLoader.ts`** — Loads and validates YAML flow files from `./flows/` directory
@@ -42,7 +42,7 @@ Core agent that executes test flows.
 
 ### Configuration
 
-- **`package.json`** — Dependencies: @anthropic-ai/sdk, sharp, js-yaml, dotenv
+- **`package.json`** — Dependencies: @anthropic-ai/sdk, sharp, js-yaml, dotenv. System requirement: cliclick (install via `brew install cliclick`)
 - **`tsconfig.json`** — TypeScript strict mode, ES2022 target, CommonJS module
 
 ---
@@ -121,6 +121,13 @@ NextJS 14 dashboard for viewing test runs.
 - RN's JS bridge requires longer settle time than native UIKit
 - If confidence scores are consistently low, increase to 1500ms before debugging
 
+### Simulator Interaction
+
+- **cliclick** required for tap/swipe/input actions (install: `brew install cliclick`)
+- `simctl` doesn't support native tap/swipe commands, so we use cliclick for mouse/keyboard automation
+- Window offset calculation accounts for title bar (~22px) and device bezel (~100px left, ~120px top for iPhone 15 Pro)
+- Coordinates from Claude (iOS logical points) are converted to screen coordinates before clicking
+
 ---
 
 ## Usage
@@ -128,6 +135,9 @@ NextJS 14 dashboard for viewing test runs.
 ### Running a Test Flow
 
 ```bash
+# Install cliclick (required for simulator interactions)
+brew install cliclick
+
 # Ensure MongoDB is running
 brew services start mongodb-community
 
@@ -162,8 +172,10 @@ npm run dev --workspace=@argus/dashboard
 
 ## Next Steps
 
-1. Copy `.env.example` to `.env.local` and add your `ANTHROPIC_API_KEY`
-2. Ensure MongoDB is running locally
-3. Run a test flow against Kourt in the simulator
-4. View results in the dashboard at `http://localhost:3000`
-5. If needed, adjust `POST_ACTION_SLEEP_MS` in SimulatorBridge.ts for timing issues
+1. Install cliclick: `brew install cliclick`
+2. Copy `.env.example` to `.env.local` and add your `ANTHROPIC_API_KEY`
+3. Ensure MongoDB is running locally
+4. Run a test flow against Kourt in the simulator
+5. View results in the dashboard at `http://localhost:3000`
+6. If needed, adjust `POST_ACTION_SLEEP_MS` in SimulatorBridge.ts for timing issues
+7. If tap coordinates are off, adjust window offset values in `getSimulatorOffset()` method

@@ -14,6 +14,7 @@ interface StepRecord {
   reasoning: string;
   uiAnomaly: boolean;
   anomalyDescription?: string;
+  extractedData?: Record<string, string>;
   screenshotPath?: string;
   costUsd: number;
   durationMs: number;
@@ -64,6 +65,8 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedStep, setSelectedStep] = useState<StepRecord | null>(null);
+  const [showPreviousData, setShowPreviousData] = useState(true);
+  const [showExtractedData, setShowExtractedData] = useState(true);
 
   const fetchLatest = useCallback(async () => {
     try {
@@ -339,6 +342,87 @@ export default function DashboardPage() {
                   {selectedStep.reasoning}
                 </p>
               </div>
+
+              {/* Previous Step Data (Received) */}
+              {run &&
+                selectedStep.stepIndex > 0 &&
+                (() => {
+                  const prevStep = run.steps.find(
+                    (s) => s.stepIndex === selectedStep.stepIndex - 1,
+                  );
+                  return (
+                    prevStep?.extractedData &&
+                    Object.keys(prevStep.extractedData).length > 0 && (
+                      <div className="bg-purple-500/10 border border-purple-500/30 rounded-lg overflow-hidden">
+                        <button
+                          onClick={() => setShowPreviousData(!showPreviousData)}
+                          className="w-full p-4 flex items-center justify-between hover:bg-purple-500/5 transition-colors"
+                        >
+                          <h3 className="text-sm font-semibold text-purple-400 uppercase tracking-wide">
+                            ⬅️ Previous Step Data (received from step{" "}
+                            {selectedStep.stepIndex})
+                          </h3>
+                          <span className="text-purple-400 text-xl">
+                            {showPreviousData ? "−" : "+"}
+                          </span>
+                        </button>
+                        {showPreviousData && (
+                          <div className="px-4 pb-4">
+                            <div className="bg-gray-800 rounded p-3 font-mono text-sm space-y-1">
+                              {Object.entries(prevStep.extractedData).map(
+                                ([key, value]) => (
+                                  <div key={key} className="flex">
+                                    <span className="text-cyan-400">
+                                      {key}:
+                                    </span>
+                                    <span className="text-gray-300 ml-2">
+                                      "{value}"
+                                    </span>
+                                  </div>
+                                ),
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  );
+                })()}
+
+              {/* Extracted Data (Sent to Next Step) */}
+              {selectedStep.extractedData &&
+                Object.keys(selectedStep.extractedData).length > 0 && (
+                  <div className="bg-blue-500/10 border border-blue-500/30 rounded-lg overflow-hidden">
+                    <button
+                      onClick={() => setShowExtractedData(!showExtractedData)}
+                      className="w-full p-4 flex items-center justify-between hover:bg-blue-500/5 transition-colors"
+                    >
+                      <h3 className="text-sm font-semibold text-blue-400 uppercase tracking-wide">
+                        📦 Extracted Data (sent to step{" "}
+                        {selectedStep.stepIndex + 2})
+                      </h3>
+                      <span className="text-blue-400 text-xl">
+                        {showExtractedData ? "−" : "+"}
+                      </span>
+                    </button>
+                    {showExtractedData && (
+                      <div className="px-4 pb-4">
+                        <div className="bg-gray-800 rounded p-3 font-mono text-sm space-y-1">
+                          {Object.entries(selectedStep.extractedData).map(
+                            ([key, value]) => (
+                              <div key={key} className="flex">
+                                <span className="text-cyan-400">{key}:</span>
+                                <span className="text-gray-300 ml-2">
+                                  "{value}"
+                                </span>
+                              </div>
+                            ),
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
 
               {/* UI Anomaly */}
               {selectedStep.uiAnomaly && selectedStep.anomalyDescription && (

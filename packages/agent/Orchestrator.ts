@@ -98,6 +98,7 @@ export class Orchestrator {
     console.log(`   Run ID: ${runId}\n`);
 
     let aborted = false;
+    let previousStepData: Record<string, string> | undefined;
 
     for (let i = 0; i < flow.steps.length; i++) {
       if (aborted) break;
@@ -129,12 +130,21 @@ export class Orchestrator {
           i,
           flow.steps.length,
           flow.goal,
+          previousStepData,
         );
 
         result = analysis.result;
         inputTokens = analysis.inputTokens;
         outputTokens = analysis.outputTokens;
         decision = this.gate.evaluate(result);
+
+        // Store extracted data for next step's context
+        if (
+          result.extractedData &&
+          Object.keys(result.extractedData).length > 0
+        ) {
+          previousStepData = result.extractedData;
+        }
 
         if (decision.tier === "INCONCLUSIVE") {
           outcome = "INCONCLUSIVE";
@@ -195,6 +205,7 @@ export class Orchestrator {
           reasoning: result?.reasoning,
           uiAnomaly: result?.uiAnomaly ?? false,
           anomalyDescription: result?.anomalyDescription,
+          extractedData: result?.extractedData,
           screenshotPath: `${runId}-step${i}.webp`,
           inputTokens,
           outputTokens,

@@ -12,9 +12,13 @@ const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Bridge to iOS Simulator via xcrun simctl commands.
+ * Bridge to iOS Simulator via xcrun simctl commands and cliclick.
  * Handles screenshot capture and UI interactions (tap, swipe, input, etc.).
  * All commands target the currently booted simulator.
+ *
+ * Note: simctl doesn't support tap/swipe natively, so we use cliclick
+ * to simulate mouse clicks on the Simulator window.
+ * Requires: brew install cliclick
  *
  * Critical: Sleeps 1200ms after every action to allow React Native UI to settle.
  */
@@ -45,14 +49,47 @@ export class SimulatorBridge {
   }
 
   /**
+   * Gets the Simulator window position using AppleScript.
+   * Returns the top-left corner of the simulator content area (excluding title bar and bezel).
+   */
+  private async getSimulatorOffset(): Promise<{ x: number; y: number }> {
+    const script = `
+      tell application "Simulator" to activate
+      delay 0.1
+      tell application "System Events"
+        tell process "Simulator"
+          tell window 1
+            set winPos to position
+            return (item 1 of winPos) & "," & (item 2 of winPos)
+          end tell
+        end tell
+      end tell
+    `;
+    const { stdout } = await execAsync(
+      `osascript -e '${script.replace(/'/g, "'\\''")}' 2>&1`,
+    );
+    const [winX, winY] = stdout.trim().split(",").map(Number);
+
+    // iPhone 15 Pro simulator: content starts ~100px from left, ~120px from top of window
+    // (accounts for title bar and device bezel)
+    return { x: winX + 100, y: winY + 120 };
+  }
+
+  /**
    * Taps at the specified coordinates on the simulator screen.
+   * Uses cliclick to simulate a mouse click on the Simulator window.
    * Coordinates are in iOS logical points (not pixels).
    * Automatically sleeps after tap to allow UI to settle.
    * @param coords - { x, y } in logical points (iPhone 15 Pro: 393×852pt)
    */
   async tap(coords: { x: number; y: number }): Promise<void> {
     try {
-      await execAsync(`xcrun simctl io booted tap ${coords.x} ${coords.y}`);
+      const offset = await this.getSimulatorOffset();
+      const screenX = offset.x + coords.x;
+      const screenY = offset.y + coords.y;
+
+      // Use cliclick to click at the calculated screen position
+      await execAsync(`cliclick c:${screenX},${screenY}`);
       await sleep(this.sleepMs);
     } catch (error) {
       throw new Error(
@@ -63,13 +100,19 @@ export class SimulatorBridge {
 
   /**
    * Performs a swipe gesture from start to end coordinates.
+   * Uses cliclick to simulate a mouse drag on the Simulator window.
    * @param vec - Swipe vector with startX, startY, endX, endY
    */
   async swipe(vec: SwipeVector): Promise<void> {
     try {
-      await execAsync(
-        `xcrun simctl io booted swipe ${vec.startX} ${vec.startY} ${vec.endX} ${vec.endY}`,
-      );
+      const offset = await this.getSimulatorOffset();
+      const startX = offset.x + vec.startX;
+      const startY = offset.y + vec.startY;
+      const endX = offset.x + vec.endX;
+      const endY = offset.y + vec.endY;
+
+      // Use cliclick to drag from start to end position
+      await execAsync(`cliclick dd:${startX},${startY} du:${endX},${endY}`);
       await sleep(this.sleepMs);
     } catch (error) {
       throw new Error(
@@ -80,13 +123,19 @@ export class SimulatorBridge {
 
   /**
    * Types text into the currently focused input field.
+   * Uses simctl pbcopy + cliclick to paste text reliably.
    * Requires keyboard to be visible and focused.
-   * @param text - Text to input (single quotes are escaped automatically)
+   * @param text - Text to input
    */
   async input(text: string): Promise<void> {
-    const escaped = text.replace(/'/g, "'\\''");
     try {
-      await execAsync(`xcrun simctl io booted input text '${escaped}'`);
+      // Copy text to simulator pasteboard
+      await execAsync(
+        `echo '${text.replace(/'/g, "'\\''")}' | xcrun simctl pbcopy booted`,
+      );
+
+      // Simulate Cmd+V to paste using cliclick
+      await execAsync(`cliclick kd:cmd t:v ku:cmd`);
       await sleep(this.sleepMs);
     } catch (error) {
       throw new Error(
@@ -97,11 +146,13 @@ export class SimulatorBridge {
 
   /**
    * Presses the iOS home button.
+   * Uses Cmd+Shift+H keyboard shortcut in Simulator via cliclick.
    * Used for navigation back or returning to home screen.
    */
   async back(): Promise<void> {
     try {
-      await execAsync("xcrun simctl io booted button home");
+      // Simulate Cmd+Shift+H using cliclick
+      await execAsync(`cliclick kd:cmd,shift t:h ku:shift,cmd`);
       await sleep(this.sleepMs);
     } catch (error) {
       throw new Error(

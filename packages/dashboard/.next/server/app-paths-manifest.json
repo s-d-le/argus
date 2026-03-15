@@ -1,5 +1,0 @@
-{
-  "/page": "app/page.js",
-  "/api/runs/latest/route": "app/api/runs/latest/route.js",
-  "/api/screenshots/[filename]/route": "app/api/screenshots/[filename]/route.js"
-}

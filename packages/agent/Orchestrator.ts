@@ -15,8 +15,13 @@ const SCREENSHOTS_DIR = resolve(
   process.env.SCREENSHOTS_DIR || "./screenshots",
 );
 
-const INPUT_PRICE_PER_M = 15;
-const OUTPUT_PRICE_PER_M = 75;
+// Opus 4.5
+// const INPUT_PRICE_PER_M = 15;
+// const OUTPUT_PRICE_PER_M = 75;
+
+// Haiku 4.5
+const INPUT_PRICE_PER_M = 1;
+const OUTPUT_PRICE_PER_M = 5;
 
 function estimateCost(inputTokens: number, outputTokens: number): number {
   return (

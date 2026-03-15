@@ -9,8 +9,9 @@ This document provides an overview of all files created for the Argus MVP.
 ### Configuration Files
 
 - **`package.json`** — Monorepo root with npm workspaces for agent, db, and dashboard packages
-- **`.env`** — Environment variables (ANTHROPIC_API_KEY, MONGODB_URI, SCREENSHOTS_DIR, SIMULATOR_DEVICE)
-- **`.gitignore`** — Excludes node_modules, dist, screenshots, .env files, and image files
+- **`.env.local`** — Development environment variables (ANTHROPIC_API_KEY, MONGODB_URI, SCREENSHOTS_DIR, SIMULATOR_DEVICE) — gitignored
+- **`.env.example`** — Template for environment variables — committed to repo
+- **`.gitignore`** — Excludes node_modules, dist, screenshots, .env.local, and image files
 
 ### Documentation
 
@@ -97,21 +98,25 @@ NextJS 14 dashboard for viewing test runs.
 ## Key Design Decisions
 
 ### Token Optimization
+
 - Screenshots resized to **540px wide WebP** before Claude API calls (~420 tokens vs ~1,700 at full res)
 - System prompt cached via `cache_control: { type: "ephemeral" }` (10% cost after first call)
 - No conversation history — each step is stateless
 
 ### Error Handling Philosophy
+
 - **API/parse failures** → INCONCLUSIVE (continue run)
 - **Simulator failures** → FAIL (abort run)
 - **MongoDB failures** → log and continue (never crash mid-run)
 
 ### Confidence Thresholds
+
 - **HIGH (≥0.85)**: Execute, record PASS
 - **LOW (0.60-0.84)**: Execute, record FLAGGED (human review needed)
 - **INCONCLUSIVE (<0.60)**: Do NOT execute, record INCONCLUSIVE (human review needed)
 
 ### React Native Timing
+
 - `POST_ACTION_SLEEP_MS = 1200` (not 800) for Kourt
 - RN's JS bridge requires longer settle time than native UIKit
 - If confidence scores are consistently low, increase to 1500ms before debugging
@@ -126,8 +131,9 @@ NextJS 14 dashboard for viewing test runs.
 # Ensure MongoDB is running
 brew services start mongodb-community
 
-# Set API key in .env
-# ANTHROPIC_API_KEY=sk-ant-...
+# Copy .env.example to .env.local and add your API key
+cp .env.example .env.local
+# Edit .env.local and set ANTHROPIC_API_KEY=sk-ant-...
 
 # Run a flow
 npx tsx packages/agent/index.ts run --flow kourt-browse-courts
@@ -149,14 +155,14 @@ npm run dev --workspace=@argus/dashboard
 - **Agent**: 8 files (6 TypeScript + 2 config)
 - **Database**: 5 files (3 TypeScript + 2 config)
 - **Dashboard**: 12 files (7 TypeScript/TSX + 5 config)
-- **Root**: 4 config + 3 docs + 1 flow = 8 files
-- **Total**: 33 files
+- **Root**: 5 config + 3 docs + 1 flow = 9 files
+- **Total**: 34 files
 
 ---
 
 ## Next Steps
 
-1. Add your `ANTHROPIC_API_KEY` to `.env`
+1. Copy `.env.example` to `.env.local` and add your `ANTHROPIC_API_KEY`
 2. Ensure MongoDB is running locally
 3. Run a test flow against Kourt in the simulator
 4. View results in the dashboard at `http://localhost:3000`

@@ -4,7 +4,7 @@ import { AgentStepResult } from "./types";
 
 const SCREENSHOT_WIDTH = 540;
 const MAX_TOKENS = 300;
-const MODEL = "claude-opus-4-5";
+const MODEL = "claude-haiku-4-5";
 
 const SYSTEM_PROMPT = `You are a mobile UI test automation agent for iOS simulators.
 
@@ -136,7 +136,15 @@ export class AgentCore {
         };
       }
 
-      const parsed = JSON.parse(textBlock.text) as AgentStepResult;
+      // Strip markdown code fences if present (```json ... ``` or ``` ... ```)
+      let jsonText = textBlock.text.trim();
+      if (jsonText.startsWith("```")) {
+        jsonText = jsonText
+          .replace(/^```(?:json)?\n?/, "")
+          .replace(/\n?```$/, "");
+      }
+
+      const parsed = JSON.parse(jsonText) as AgentStepResult;
       return { result: parsed, inputTokens, outputTokens };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

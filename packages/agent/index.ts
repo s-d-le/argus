@@ -4,7 +4,7 @@ import { FlowLoader } from "./FlowLoader";
 import { Orchestrator } from "./Orchestrator";
 import { disconnectDB } from "../db/connection";
 
-config({ path: resolve(process.cwd(), ".env") });
+config({ path: resolve(process.cwd(), ".env.local") });
 
 /**
  * Parses command line arguments for the Argus CLI.
